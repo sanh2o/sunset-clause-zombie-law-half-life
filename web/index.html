@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Zombie Law Accumulation Clock</title>
+<meta name="description" content="If a parliament passes 30 new laws a year and repeals only 2% of old ones, how huge does the rulebook grow?">
+<meta property="og:title" content="Zombie Law Accumulation Clock">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #337 · Taboo civic, legal & death math · Setu · IN / US / GB / CA</div>
+  <h1>If a parliament passes 30 new laws a year and repeals only 2% of old ones, how huge does the rulebook grow?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Steady-state active statutes (λ = 30 new laws/yr) by annual repeal rate</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">At 1% annual repeal, equilibrium hits 3,000 active laws; a 10% sunset clause stabilizes at 300.</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">Steady-state rulebook size & half-life</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { steadyStateLaws, lawHalfLife } from './js/model.js';
+renderChrome({ brandMain: "Enact Rate \u00f7 Repeal Rate", brandSub: "Little\u2019s Law for Statutes", repo: "https://github.com/sanh2o/sunset-clause-zombie-law-half-life", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.rates.map(r=>({...r,nStar:steadyStateLaws(data.lambda_yr,r.mu),hl:lawHalfLife(r.mu)}));
+document.getElementById('thesis').innerHTML = `Legislatures are stock-and-flow tanks: passing <strong>30 laws/yr</strong> at a <strong>0.5% repeal rate</strong> swells the rulebook to <strong>${rows[0].nStar.toLocaleString()} statutes</strong> (half-life <strong>${rows[0].hl.toFixed(0)} yr</strong>). Automatic <strong>10-year sunset clauses</strong> shrink the steady state <strong>20×</strong>.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi warn"><b>${rows[0].nStar.toLocaleString()}</b><span>At 0.5% repeal</span></div><div class="kpi warn"><b>${rows[1].nStar.toLocaleString()}</b><span>At 1.0% repeal</span></div><div class="kpi"><b>${rows[2].nStar.toLocaleString()}</b><span>At 2.0% repeal</span></div><div class="kpi good"><b>${rows[4].nStar.toLocaleString()}</b><span>10% sunset clause</span></div>`;
+const W=680, H=215, sx=scale(0, 6800, 225, W-80);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=14+i*38;text(g,217,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:sx(r.nStar)-225,height:22,rx:3,fill:r.mu<=0.01?COL.terra:COL.teal},g);text(g,sx(r.nStar)+6,y+17,`${r.nStar.toFixed(0)} laws (${r.hl.toFixed(0)}y half-life)`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>Steady state: ${r.nStar.toFixed(0)} active laws`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Repeal Regime</th><th class="num">μ / yr</th><th class="num">Steady State</th><th class="num">Half-life</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${(r.mu*100).toFixed(1)}%</td><td class="num">${r.nStar.toFixed(0)}</td><td class="num">${r.hl.toFixed(1)} yr</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>

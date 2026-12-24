@@ -1,0 +1,1 @@
+{"schema":"zombie-law-v1","lambda_yr":30,"rates":[{"id":"r_05","label":"0.5% repeal (no sunset)","mu":0.005},{"id":"r_10","label":"1.0% repeal (rare cleanups)","mu":0.01},{"id":"r_20","label":"2.0% repeal (periodic review)","mu":0.02},{"id":"r_50","label":"5.0% repeal (20-yr avg life)","mu":0.05},{"id":"r_100","label":"10.0% repeal (10-yr sunset)","mu":0.1}]}

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { steadyStateLaws, lawHalfLife, lawsAtYear } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('5 repeal rates present', () => assert.equal(data.rates.length, 5));
+test('steadyStateLaws(30, 0.02) = 1500', () => assert.equal(steadyStateLaws(30, 0.02), 1500));
+test('steadyStateLaws(30, 0.10) = 300', () => assert.equal(steadyStateLaws(30, 0.10), 300));
+test('zero repeal gives Infinity steady state', () => assert.equal(steadyStateLaws(30, 0), Infinity));
+test('half-life at 10%/yr ~6.93 yrs', () => assert.ok(Math.abs(lawHalfLife(0.10) - 6.931) < 0.01));
+test('half-life at 1%/yr ~69.3 yrs', () => assert.ok(Math.abs(lawHalfLife(0.01) - 69.31) < 0.1));
+test('lawsAtYear(0) equals exact n0', () => assert.equal(lawsAtYear(0, 400, 30, 0.02), 400));
+test('lawsAtYear approaches steady state monotonically', () => assert.ok(lawsAtYear(50, 400, 30, 0.02) > lawsAtYear(10, 400, 30, 0.02)));
+test('lawsAtYear converges near nStar at t=500', () => assert.ok(Math.abs(lawsAtYear(500, 400, 30, 0.02) - 1500) < 1));
+test('higher repeal lowers steady state', () => assert.ok(steadyStateLaws(30, 0.05) < steadyStateLaws(30, 0.01)));
+test('zero mu grows linearly', () => assert.equal(lawsAtYear(10, 100, 30, 0), 400));
+test('rates sorted ascending by mu', () => { for(let i=0;i<4;i++) assert.ok(data.rates[i].mu < data.rates[i+1].mu); });

@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · Zombie Law Accumulation Clock</title>
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #337 · Taboo civic, legal & death math</div>
+  <h1>Dial annual new laws (λ) & sunset repeal rate (μ)</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>New statutes / year (λ) <span class="v" id="l-lam"></span></label><input id="r-lam" type="range" min="10" max="100" step="5" value="30"></div>
+<div class="ctl"><label>Annual repeal rate μ (%) <span class="v" id="l-mu"></span></label><input id="r-mu" type="range" min="0.5" max="10" step="0.5" value="2.0"></div>
+<div class="ctl"><label>Starting backlog <span class="v" id="l-n0"></span></label><input id="r-n0" type="range" min="0" max="1500" step="100" value="400"></div></aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Total active statutes accumulating over 100 years</h3>
+      <div id="cc"></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { steadyStateLaws, lawHalfLife, lawsAtYear } from './js/model.js';
+renderChrome({ brandMain: "Enact Rate \u00f7 Repeal Rate", brandSub: "Little\u2019s Law for Statutes", repo: "https://github.com/sanh2o/sunset-clause-zombie-law-half-life", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'calc', footerHtml: '<span>Zero-LLM browser math</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rl=document.getElementById('r-lam'), rm=document.getElementById('r-mu'), rn=document.getElementById('r-n0');
+function render(){
+  const lam=+rl.value, mu=+rm.value/100, n0=+rn.value;
+  document.getElementById('l-lam').textContent=`${lam}/yr`;
+  document.getElementById('l-mu').textContent=`${(mu*100).toFixed(1)}%`;
+  document.getElementById('l-n0').textContent=`${n0}`;
+  const ns=steadyStateLaws(lam,mu), hl=lawHalfLife(mu), n100=lawsAtYear(100,n0,lam,mu);
+  document.getElementById('ck').innerHTML=`<div class="kpi warn"><b>${ns.toFixed(0)}</b><span>Steady-state laws</span></div><div class="kpi"><b>${hl.toFixed(1)} yr</b><span>Law half-life</span></div><div class="kpi"><b>${n100.toFixed(0)}</b><span>Active at Yr 100</span></div><div class="kpi"><b>${(1/mu).toFixed(0)} yr</b><span>Mean lifespan</span></div>`;
+  const host=clear(document.getElementById('cc')),W=560,H=195,px=52,py=16,pw=W-72,ph=H-44;
+  const xs=[0,10,20,30,40,50,60,70,80,90,100], ys=xs.map(t=>lawsAtYear(t,n0,lam,mu));
+  const mx=Math.max(n0,ns,...ys)*1.12, sx=scale(0,100,px,px+pw), sy=scale(0,mx,py+ph,py);
+  const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},host);
+  svg('line',{x1:px,x2:px+pw,y1:sy(ns),y2:sy(ns),stroke:COL.terra,'stroke-dasharray':'4,3','stroke-width':1.5},g);
+  ticks(mx,4).forEach(t=>{svg('line',{x1:px,x2:px+pw,y1:sy(t),y2:sy(t),stroke:COL.line},g);text(g,px-6,sy(t)+4,`${t.toFixed(0)}`,{'text-anchor':'end','font-size':10});});
+  const d=xs.map((x,i)=>`${i?'L':'M'}${sx(x).toFixed(1)},${sy(ys[i]).toFixed(1)}`).join(' ');
+  svg('path',{d,fill:'none',stroke:COL.teal,'stroke-width':2.5},g);
+  [0,25,50,75,100].forEach(x=>text(g,sx(x),py+ph+16,`Yr ${x}`,{'text-anchor':'middle','font-size':10}));
+}
+[rl,rm,rn].forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render);});
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>
